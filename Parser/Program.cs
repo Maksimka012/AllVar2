@@ -2,6 +2,7 @@
 using HtmlAgilityPack;
 using System.Diagnostics;
 using System.Net;
+using System.Timers;
 
 namespace Parser
 {
@@ -37,13 +38,13 @@ namespace Parser
             Console.Read();
         }
 
-        public static void TimerTick()
+        public static void TimerTick(object sender, ElapsedEventArgs e)
         {
             SyncGetContent();
         }
         public static async void SyncGetContent()
         {
-            string Content = GetContent();
+            string Content = await GetContent();
             ParseContent(Content);
         }
         public static async Task<string> GetContent()
@@ -66,25 +67,34 @@ namespace Parser
         }
         public static void ParseContent(string content)
         {
-            News.Clear();
-            HtmlDocument htmlDocument = new HtmlDocument();
-            htmlDocument.LoadHtml(content);
-            var Doc = htmlDocument.DocumentNode;
-            var ListNews = Doc.SelectNodes("//article[@class='news-card']");
-
-            foreach(var item in ListNews)
+            try
             {
-                string name = item.SelectSingleNode(".//h4[@class='news-card__title']").InnerText;
-                string desc = item.SelectSingleNode(".//p[@class='news-card__text']").InnerText;
-                string date = item.SelectSingleNode(".//time[@class='news-card__date']").InnerText;
+                News.Clear();
+                HtmlDocument htmlDocument = new HtmlDocument();
+                htmlDocument.LoadHtml(content);
+                var Doc = htmlDocument.DocumentNode;
+                var ListNews = Doc.SelectNodes("//article[@class='news-card']");
 
-                DateTime parseDate = DateTime.Parse(date);
+                foreach (var item in ListNews)
+                {
+                    string name = item.SelectSingleNode(".//h4[@class='news-card__title']").InnerText;
+                    string desc = item.SelectSingleNode(".//p[@class='news-card__text']").InnerText;
+                    string date = item.SelectSingleNode(".//div[@class='news-card__wrapper']").InnerText;
+                    string src = item.SelectSingleNode(".//a[@class='news-card__link']").GetAttributeValue("href", "");
 
-                News New = new News();
-                New.Name = name;
-                New.Desc = desc;
-                News.
-            }
+                    DateTime parseDate = DateTime.Parse(date);
+
+                    News New = new News();
+                    New.Name = name;
+                    New.Desc = desc;
+                    New.Date = parseDate;
+                    New.Src = src;
+                    News.Add(New);
+                }
+            } catch (Exception ex)
+                {
+                    Trace.WriteLine(ex);
+                }
 
         }
     }
